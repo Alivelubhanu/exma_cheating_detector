@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NLP Exam Cheating Detector</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand">
+    <span class="nav-icon">🎓</span>
+    <span>ExamGuard <span class="nav-sub">NLP</span></span>
+  </div>
+  <div class="nav-links">
+    <a href="/" class="active">Analyze</a>
+    <a href="/history">History</a>
+  </div>
+</nav>
+
+<main class="container">
+  <div class="page-header">
+    <h1>Cheating Detection System</h1>
+    <p>AI-powered NLP analysis for academic integrity</p>
+  </div>
+
+  <div class="layout">
+    <!-- LEFT: Input -->
+    <div class="input-panel">
+      <div class="card">
+        <div class="card-header">Student Information</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Student Name</label>
+            <input type="text" id="studentName" placeholder="e.g. Rahul Sharma">
+          </div>
+          <div class="form-group">
+            <label>Subject</label>
+            <input type="text" id="subject" placeholder="e.g. Biology">
+          </div>
+        </div>
+      </div>
+
+      <!-- Input mode tabs -->
+      <div class="input-tabs">
+        <button class="input-tab active" onclick="switchInputTab('text', this)">📝 Type / Paste Answer</button>
+        <button class="input-tab" onclick="switchInputTab('image', this)">📷 Upload Image</button>
+      </div>
+
+      <!-- TEXT INPUT -->
+      <div id="input-text" class="card input-section">
+        <div class="card-header">
+          <span>Exam Answer</span>
+          <span id="wordCount" class="word-count">0 words</span>
+        </div>
+        <textarea id="answerText" placeholder="Paste or type the student's exam answer here..." oninput="updateWordCount()"></textarea>
+        <div class="sample-row">
+          <span class="sample-label">Load sample:</span>
+          <button class="btn-sample safe"   onclick="loadSample('clean')">Clean</button>
+          <button class="btn-sample warn"   onclick="loadSample('suspicious')">Suspicious</button>
+          <button class="btn-sample danger" onclick="loadSample('cheating')">Cheating</button>
+          <button class="btn-sample ai"     onclick="loadSample('ai')">AI-Generated</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn-primary" onclick="analyze()" id="analyzeBtn">
+            <span id="btnText">Analyze Answer</span>
+          </button>
+          <button class="btn-secondary" onclick="clearAll()">Clear</button>
+        </div>
+        <div id="errorMsg" class="error-msg" style="display:none"></div>
+      </div>
+
+      <!-- IMAGE INPUT -->
+      <div id="input-image" class="card input-section" style="display:none">
+        <div class="card-header">Upload Exam Paper / Handwritten Answer</div>
+        <div class="upload-zone" id="uploadZone" onclick="document.getElementById('imageFile').click()"
+             ondragover="handleDragOver(event)" ondrop="handleDrop(event)">
+          <div class="upload-icon">📷</div>
+          <div class="upload-text">Click to upload or drag & drop an image</div>
+          <div class="upload-sub">Supports JPG, PNG, BMP — handwritten or printed text</div>
+          <input type="file" id="imageFile" accept="image/*" style="display:none" onchange="handleFileSelect(this)">
+        </div>
+        <div id="imagePreview" style="display:none; margin-top:12px;">
+          <img id="previewImg" style="max-width:100%; border-radius:6px; border:1px solid var(--border);">
+          <div id="imageName" style="font-size:12px; color:var(--text-muted); margin-top:6px;"></div>
+        </div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn-primary" onclick="analyzeImage()" id="analyzeImageBtn">
+            <span id="imgBtnText">Analyze Image</span>
+          </button>
+          <button class="btn-secondary" onclick="clearImage()">Clear</button>
+        </div>
+        <div id="imageError" class="error-msg" style="display:none"></div>
+        <div class="upload-note">
+          💡 <strong>Tip:</strong> For best results, ensure the image has clear, readable text with good lighting.
+          Handwritten answers work best when written neatly on white paper.
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Results -->
+    <div class="results-panel">
+      <div id="placeholder" class="placeholder-card">
+        <div class="placeholder-icon">🔍</div>
+        <p>Submit an answer or upload an image to see the NLP analysis results here.</p>
+      </div>
+
+      <div id="resultsArea" style="display:none">
+        <!-- Verdict -->
+        <div id="verdictBox" class="verdict-box"></div>
+
+        <!-- Extracted text notice for image uploads -->
+        <div id="extractedNotice" style="display:none;" class="extracted-notice">
+          <strong>📝 Extracted Text:</strong>
+          <div id="extractedText" class="extracted-text"></div>
+        </div>
+
+        <!-- Score cards -->
+        <div class="score-grid">
+          <div class="score-card">
+            <div class="score-label">Suspicion Score</div>
+            <div class="score-val" id="sc-susp">—</div>
+            <div class="score-bar-wrap"><div class="score-bar"><div id="bar-susp" class="bar-fill"></div></div></div>
+          </div>
+          <div class="score-card">
+            <div class="score-label">AI Detection</div>
+            <div class="score-val" id="sc-ai">—</div>
+            <div class="score-bar-wrap"><div class="score-bar"><div id="bar-ai" class="bar-fill"></div></div></div>
+          </div>
+          <div class="score-card">
+            <div class="score-label">Plagiarism Risk</div>
+            <div class="score-val" id="sc-plag">—</div>
+            <div class="score-bar-wrap"><div class="score-bar"><div id="bar-plag" class="bar-fill"></div></div></div>
+          </div>
+          <div class="score-card">
+            <div class="score-label">Style Shift</div>
+            <div class="score-val" id="sc-style">—</div>
+            <div class="score-bar-wrap"><div class="score-bar"><div id="bar-style" class="bar-fill"></div></div></div>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+          <button class="tab active" onclick="switchTab('signals', this)">Signals</button>
+          <button class="tab" onclick="switchTab('report', this)">Report</button>
+          <button class="tab" onclick="switchTab('stats', this)">Linguistics</button>
+        </div>
+
+        <div id="tab-signals" class="tab-content active">
+          <ul id="signalsList" class="signals-list"></ul>
+        </div>
+        <div id="tab-report" class="tab-content">
+          <pre id="reportText" class="report-pre"></pre>
+        </div>
+        <div id="tab-stats" class="tab-content">
+          <div id="statsGrid" class="stats-grid"></div>
+        </div>
+
+        <div class="saved-notice" id="savedNotice" style="display:none">
+          ✓ Result saved — <a href="/history">view history</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

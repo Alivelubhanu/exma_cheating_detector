@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analysis History — ExamGuard</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand">
+    <span class="nav-icon">🎓</span>
+    <span>ExamGuard <span class="nav-sub">NLP</span></span>
+  </div>
+  <div class="nav-links">
+    <a href="/">Analyze</a>
+    <a href="/history" class="active">History</a>
+  </div>
+</nav>
+
+<main class="container">
+  <div class="page-header">
+    <h1>Analysis History</h1>
+    <p>All saved detection results</p>
+  </div>
+
+  {% if results %}
+  <div class="summary-bar">
+    <span>{{ results|length }} total records</span>
+    <span class="summary-sep">|</span>
+    <span class="danger-text">{{ results|selectattr('verdict', 'equalto', 'Cheating Detected')|list|length }} flagged</span>
+    <span class="summary-sep">|</span>
+    <span class="warn-text">{{ results|selectattr('verdict', 'equalto', 'Suspicious')|list|length }} suspicious</span>
+    <span class="summary-sep">|</span>
+    <span class="safe-text">{{ results|selectattr('verdict', 'equalto', 'Likely Authentic')|list|length }} clean</span>
+  </div>
+
+  <div class="history-table-wrap">
+    <table class="history-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Student</th>
+          <th>Subject</th>
+          <th>Words</th>
+          <th>Suspicion</th>
+          <th>AI Score</th>
+          <th>Verdict</th>
+          <th>Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in results %}
+        <tr>
+          <td class="muted">{{ r.id }}</td>
+          <td>{{ r.student_name }}</td>
+          <td>{{ r.subject }}</td>
+          <td>{{ r.word_count }}</td>
+          <td>
+            <div class="inline-bar">
+              <span class="{{ 'danger-text' if r.suspicion_score >= 66 else 'warn-text' if r.suspicion_score >= 35 else 'safe-text' }}">{{ r.suspicion_score }}</span>
+              <div class="mini-bar">
+                <div class="mini-fill {{ 'fill-danger' if r.suspicion_score >= 66 else 'fill-warn' if r.suspicion_score >= 35 else 'fill-safe' }}" style="width:{{ r.suspicion_score }}%"></div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="{{ 'danger-text' if r.ai_score >= 66 else 'warn-text' if r.ai_score >= 35 else 'safe-text' }}">{{ r.ai_score }}</span>
+          </td>
+          <td>
+            <span class="badge {{ 'badge-danger' if r.verdict == 'Cheating Detected' else 'badge-warn' if r.verdict == 'Suspicious' else 'badge-safe' }}">
+              {{ r.verdict }}
+            </span>
+          </td>
+          <td class="muted">{{ r.created_at.strftime('%d %b %Y %H:%M') }}</td>
+          <td>
+            <a href="/result/{{ r.id }}" class="btn-link">View</a>
+            <button class="btn-link danger-text" onclick="deleteResult({{ r.id }}, this)">Delete</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-history">
+    <div style="font-size:48px;margin-bottom:12px">📋</div>
+    <p>No analysis results yet.</p>
+    <a href="/" class="btn-primary" style="display:inline-block;margin-top:12px;text-decoration:none">Analyze an Answer</a>
+  </div>
+  {% endif %}
+</main>
+
+<script>
+function deleteResult(id, btn) {
+  if (!confirm('Delete this result?')) return;
+  fetch('/delete/' + id, {method: 'POST'})
+    .then(r => r.json())
+    .then(() => btn.closest('tr').remove());
+}
+</script>
+</body>
+</html>

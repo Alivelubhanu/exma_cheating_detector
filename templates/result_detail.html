@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Result #{{ r.id }} — ExamGuard</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand">
+    <span class="nav-icon">🎓</span>
+    <span>ExamGuard <span class="nav-sub">NLP</span></span>
+  </div>
+  <div class="nav-links">
+    <a href="/">Analyze</a>
+    <a href="/history" class="active">History</a>
+  </div>
+</nav>
+
+<main class="container">
+  <div class="page-header">
+    <a href="/history" class="back-link">← Back to History</a>
+    <h1>Result #{{ r.id }} — {{ r.student_name }}</h1>
+    <p>{{ r.subject }} &nbsp;·&nbsp; {{ r.created_at.strftime('%d %B %Y, %H:%M') }}</p>
+  </div>
+
+  {% set vclass = 'danger' if r.verdict == 'Cheating Detected' else 'warn' if r.verdict == 'Suspicious' else 'safe' %}
+  <div class="verdict-box verdict-{{ vclass }}" style="margin-bottom:1.5rem">
+    <div class="verdict-icon">{{ '✕' if r.verdict == 'Cheating Detected' else '⚠' if r.verdict == 'Suspicious' else '✓' }}</div>
+    <div class="verdict-label">{{ r.verdict }}</div>
+    <div class="verdict-sub">Overall Suspicion Score: {{ r.suspicion_score }}/100</div>
+  </div>
+
+  <div class="score-grid" style="margin-bottom:1.5rem">
+    {% for label, val in [('Suspicion', r.suspicion_score), ('AI Detection', r.ai_score), ('Plagiarism Risk', r.plagiarism_risk), ('Style Shift', r.style_score)] %}
+    <div class="score-card">
+      <div class="score-label">{{ label }}</div>
+      <div class="score-val {{ 'danger-text' if val >= 66 else 'warn-text' if val >= 35 else 'safe-text' }}">{{ val }}/100</div>
+      <div class="score-bar-wrap"><div class="score-bar"><div class="bar-fill {{ 'fill-danger' if val >= 66 else 'fill-warn' if val >= 35 else 'fill-safe' }}" style="width:{{ val }}%"></div></div></div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="detail-grid">
+    <div class="card">
+      <div class="card-header">Detection Report</div>
+      <pre class="report-pre">{{ r.report }}</pre>
+    </div>
+    <div class="card">
+      <div class="card-header">Answer Text ({{ r.word_count }} words)</div>
+      <div class="answer-text">{{ r.answer_text }}</div>
+    </div>
+  </div>
+</main>
+</body>
+</html>
